@@ -1,0 +1,46 @@
+{% extends "pages/base.html" %}
+
+{% block title %}Results - RipsFisher{% endblock %}
+
+{% block content %}
+<div class="dashboard-container">
+    <h2>Campaign Results</h2>
+    
+    <div class="admin-panel">
+        <h3>Captured Credentials</h3>
+        <div style="margin-bottom: 1rem;">
+            <button onclick="exportData('json')" class="btn btn-primary">Export JSON</button>
+            <button onclick="exportData('csv')" class="btn btn-primary">Export CSV</button>
+        </div>
+        
+        <div id="resultsContainer">
+            <p>Select a campaign to view results, or view all captured credentials in the Admin panel.</p>
+        </div>
+    </div>
+
+    <div class="admin-panel">
+        <h3>Campaign Statistics</h3>
+        <div id="statsContainer">
+            <p>Statistics will be displayed here when a campaign is selected.</p>
+        </div>
+    </div>
+</div>
+
+<script>
+function exportData(format) {
+    window.open(`/api/export/${format}`, '_blank');
+}
+
+// Load campaign-specific results if campaign ID is in URL
+const urlParams = new URLSearchParams(window.location.search);
+const campaignId = urlParams.get('campaign');
+if (campaignId) {
+    loadCampaignResults(campaignId);
+}
+
+function loadCampaignResults(campaignId) {
+    // Implementation for loading specific campaign results
+    console.log('Loading results for campaign:', campaignId);
+}
+</script>
+{% endblock %}

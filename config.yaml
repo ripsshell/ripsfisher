@@ -1,0 +1,18 @@
+app:
+  debug: false
+  name: RipsFisher Security Tool
+  secret_key: 4704662b5ba226ed6cc5ff796712be63c47ec2088e5777bf71499dd58db29d58
+  version: '1.0'
+database:
+  path: ./data/ripsfisher.db
+deployment:
+  current_domain: localhost
+  custom_domains: []
+security:
+  admin_password: 240be518fabd2724ddb6f04eeb1da5967448d7e831c08c8fa822809f74c720a9
+  data_retention_days: 30
+  encryption_key: jivYGKsXF9w1I8iUn53YKOMYS6kHa4Vzz5kBt-tPDmQ=
+server:
+  domain: localhost
+  host: 0.0.0.0
+  port: 5000

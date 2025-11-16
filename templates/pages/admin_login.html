@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Admin Login - RipsFisher</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+    <div class="login-form">
+        <h2>RipsFisher Admin Login</h2>
+        {% if error %}
+        <div style="color: red; margin-bottom: 1rem;">{{ error }}</div>
+        {% endif %}
+        <form method="POST">
+            <div class="form-group">
+                <label for="password">Admin Password:</label>
+                <input type="password" id="password" name="password" required>
+            </div>
+            <button type="submit" class="btn btn-primary" style="width: 100%;">Login</button>
+        </form>
+        <div style="margin-top: 1rem; font-size: 0.9rem; color: #666;">
+            Default password: admin123
+        </div>
+    </div>
+</body>
+</html>

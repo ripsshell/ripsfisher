@@ -1,0 +1,88 @@
+{% extends "pages/base.html" %}
+
+{% block title %}Admin Settings - RipsFisher{% endblock %}
+
+{% block extra_js %}
+<script src="{{ url_for('static', filename='js/admin.js') }}"></script>
+{% endblock %}
+
+{% block content %}
+<div class="dashboard-container">
+    <h2>Admin - System Settings</h2>
+    
+    <div class="admin-panel">
+        <h3>Change Admin Password</h3>
+        <form id="passwordForm">
+            <div class="form-group">
+                <label for="newPassword">New Password:</label>
+                <input type="password" id="newPassword" name="newPassword" required minlength="8">
+            </div>
+            <div class="form-group">
+                <label for="confirmPassword">Confirm Password:</label>
+                <input type="password" id="confirmPassword" name="confirmPassword" required minlength="8">
+            </div>
+            <button type="submit" class="btn btn-primary">Change Password</button>
+        </form>
+    </div>
+
+    <div class="admin-panel">
+        <h3>System Configuration</h3>
+        <div style="margin-bottom: 1rem;">
+            <strong>Current Configuration:</strong>
+            <pre style="background: #f8f9fa; padding: 1rem; border-radius: 4px; overflow-x: auto;">
+Server Host: {{ config.get('SERVER_HOST', '0.0.0.0') }}
+Server Port: {{ config.get('SERVER_PORT', 5000) }}
+Domain: {{ config.get('SERVER_DOMAIN', 'localhost') }}
+Data Retention: {{ config.get('DATA_RETENTION_DAYS', 30) }} days
+Encryption: Enabled
+            </pre>
+        </div>
+        
+        <button onclick="showConfigEditor()" class="btn btn-secondary">Edit Configuration</button>
+        <button onclick="restartService()" class="btn btn-warning">Restart Service</button>
+    </div>
+
+    <div class="admin-panel">
+        <h3>Data Management</h3>
+        <div style="display: flex; gap: 1rem; flex-wrap: wrap;">
+            <button onclick="backupDatabase()" class="btn btn-primary">Backup Database</button>
+            <button onclick="clearOldData()" class="btn btn-warning">Clear Old Data</button>
+            <button onclick="resetSystem()" class="btn btn-danger">Factory Reset</button>
+        </div>
+    </div>
+
+    <div class="admin-panel">
+        <h3>Security Logs</h3>
+        <div id="securityLogs">
+            <p>Recent security events will be displayed here.</p>
+        </div>
+    </div>
+</div>
+
+<script>
+function showConfigEditor() {
+    alert('Configuration editor would open here. This requires additional backend implementation.');
+}
+
+function restartService() {
+    if (!confirm('Restart the RipsFisher service? This will temporarily interrupt all campaigns.')) return;
+    // Implementation needed
+}
+
+function backupDatabase() {
+    alert('Database backup initiated. This requires additional backend implementation.');
+}
+
+function clearOldData() {
+    if (!confirm('Clear all data older than retention period?')) return;
+    // Implementation needed
+}
+
+function resetSystem() {
+    if (!confirm('FACTORY RESET: This will delete ALL data and reset to default settings. This cannot be undone!')) return;
+    if (prompt('Type "RESET" to confirm:') === 'RESET') {
+        // Implementation needed
+    }
+}
+</script>
+{% endblock %}

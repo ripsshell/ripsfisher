@@ -1,0 +1,607 @@
+{% extends "pages/base.html" %}
+
+{% block title %}Dashboard - RipsFisher{% endblock %}
+
+{% block extra_js %}
+<script src="{{ url_for('static', filename='js/dashboard.js') }}"></script>
+{% endblock %}
+
+{% block content %}
+<div class="dashboard-container">
+    <div class="dashboard-header">
+        <h2>Security Testing Dashboard</h2>
+        <p>Monitor your security awareness campaigns in real-time</p>
+    </div>
+
+    <!-- Enhanced Metrics Grid with Cookie Capture -->
+    <div class="metrics-grid">
+        <div class="metric-card">
+            <h3>Total Captures</h3>
+            <div class="metric-value" id="totalCaptures">0</div>
+            <small>Credential attempts captured</small>
+        </div>
+        <div class="metric-card">
+            <h3>Active Campaigns</h3>
+            <div class="metric-value" id="activeCampaigns">0</div>
+            <small>Currently running campaigns</small>
+        </div>
+        <div class="metric-card">
+            <h3>Cookie Captures</h3>
+            <div class="metric-value" id="cookieCaptures">0</div>
+            <small>With session cookies</small>
+        </div>
+        <div class="metric-card">
+            <h3>Hijackable Sessions</h3>
+            <div class="metric-value" id="hijackableSessions">0</div>
+            <small>Session takeover possible</small>
+        </div>
+        <div class="metric-card">
+            <h3>Success Rate</h3>
+            <div class="metric-value" id="successRate">0%</div>
+            <small>Campaign effectiveness</small>
+        </div>
+    </div>
+
+    <!-- Quick Actions -->
+    <div class="dashboard-actions">
+        <button class="btn btn-primary" onclick="quickCampaign('facebook')">Quick Facebook Test</button>
+        <button class="btn btn-primary" onclick="quickCampaign('google')">Quick Google Test</button>
+        <button class="btn btn-primary" onclick="quickCampaign('instagram')">Quick Instagram Test</button>
+        <button class="btn btn-primary" onclick="exportData('json')">Export JSON</button>
+        <button class="btn btn-primary" onclick="exportData('csv')">Export CSV</button>
+    </div>
+
+    <!-- Real-time Activity Feed -->
+    <div class="recent-activity">
+        <h3>Real-time Activity Feed</h3>
+        <div id="alertsContainer"></div>
+        <div id="activityFeed" class="activity-feed" style="max-height: 300px; overflow-y: auto;">
+            <!-- Activity items will appear here -->
+        </div>
+    </div>
+
+    <!-- Recent Captures with Credentials and Cookies -->
+    <div class="captures-section">
+        <h3>Recent Captures</h3>
+        <div class="table-container">
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th>Timestamp</th>
+                        <th>IP Address</th>
+                        <th>Username</th>
+                        <th>Password</th>
+                        <th>Cookies</th>
+                        <th>Session</th>
+                        <th>Campaign</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody id="capturesTableBody">
+                    <!-- Captures will be loaded here -->
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- Credential Details Modal -->
+<div class="modal fade" id="credentialDetailsModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Credential Details</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <div id="credentialDetailsContent">
+                    <!-- Credential details will be loaded here -->
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+.dashboard-container {
+    padding: 20px;
+}
+
+.dashboard-header {
+    text-align: center;
+    margin-bottom: 30px;
+}
+
+.dashboard-header h2 {
+    color: #2c3e50;
+    margin-bottom: 10px;
+}
+
+.dashboard-header p {
+    color: #7f8c8d;
+    font-size: 1.1rem;
+}
+
+.metrics-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 20px;
+    margin-bottom: 30px;
+}
+
+.metric-card {
+    background: white;
+    padding: 20px;
+    border-radius: 10px;
+    box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+    text-align: center;
+    border-left: 4px solid #3498db;
+}
+
+.metric-card h3 {
+    font-size: 0.9rem;
+    color: #7f8c8d;
+    margin-bottom: 10px;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+}
+
+.metric-value {
+    font-size: 2rem;
+    font-weight: bold;
+    color: #2c3e50;
+    margin-bottom: 5px;
+}
+
+.metric-card small {
+    color: #95a5a6;
+    font-size: 0.8rem;
+}
+
+.dashboard-actions {
+    margin: 2rem 0;
+    display: flex;
+    gap: 1rem;
+    flex-wrap: wrap;
+    justify-content: center;
+}
+
+.recent-activity, .captures-section {
+    background: white;
+    padding: 20px;
+    border-radius: 10px;
+    box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+    margin-bottom: 20px;
+}
+
+.recent-activity h3, .captures-section h3 {
+    color: #2c3e50;
+    margin-bottom: 15px;
+    border-bottom: 2px solid #ecf0f1;
+    padding-bottom: 10px;
+}
+
+.activity-feed {
+    max-height: 300px;
+    overflow-y: auto;
+}
+
+.activity-item {
+    background: #f8f9fa;
+    padding: 12px 15px;
+    margin: 8px 0;
+    border-radius: 6px;
+    border-left: 4px solid #3498db;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    transition: all 0.3s ease;
+}
+
+.activity-item:hover {
+    background: #e8f4fd;
+    transform: translateX(5px);
+}
+
+.activity-item.hijackable {
+    border-left-color: #e74c3c;
+    background: #fdedec;
+}
+
+.activity-item.with-cookies {
+    border-left-color: #27ae60;
+    background: #eafaf1;
+}
+
+.activity-content {
+    flex-grow: 1;
+}
+
+.activity-ip {
+    font-weight: bold;
+    color: #2c3e50;
+}
+
+.activity-username {
+    color: #3498db;
+    margin: 0 5px;
+}
+
+.activity-cookies {
+    background: #27ae60;
+    color: white;
+    padding: 2px 8px;
+    border-radius: 12px;
+    font-size: 0.8rem;
+    margin-left: 5px;
+}
+
+.activity-hijack {
+    background: #e74c3c;
+    color: white;
+    padding: 2px 8px;
+    border-radius: 12px;
+    font-size: 0.8rem;
+    margin-left: 5px;
+}
+
+.activity-time {
+    color: #7f8c8d;
+    font-size: 0.8rem;
+    white-space: nowrap;
+}
+
+.table-container {
+    overflow-x: auto;
+}
+
+.data-table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 10px;
+}
+
+.data-table th {
+    background: #34495e;
+    color: white;
+    padding: 12px 15px;
+    text-align: left;
+    font-weight: 600;
+}
+
+.data-table td {
+    padding: 12px 15px;
+    border-bottom: 1px solid #ecf0f1;
+}
+
+.data-table tr:hover {
+    background: #f8f9fa;
+}
+
+.badge {
+    padding: 4px 8px;
+    border-radius: 4px;
+    font-size: 0.8rem;
+    font-weight: 600;
+}
+
+.badge-cookies {
+    background: #27ae60;
+    color: white;
+}
+
+.badge-hijack {
+    background: #e74c3c;
+    color: white;
+}
+
+.badge-basic {
+    background: #95a5a6;
+    color: white;
+}
+
+.btn-small {
+    padding: 4px 8px;
+    font-size: 0.8rem;
+    margin: 0 2px;
+}
+
+.new-capture {
+    animation: highlight 2s ease-in-out;
+}
+
+@keyframes highlight {
+    0% { 
+        background-color: #e8f4fd;
+        transform: scale(1.02);
+    }
+    100% { 
+        background-color: #f8f9fa;
+        transform: scale(1);
+    }
+}
+
+/* Responsive Design */
+@media (max-width: 768px) {
+    .metrics-grid {
+        grid-template-columns: 1fr 1fr;
+    }
+    
+    .dashboard-actions {
+        flex-direction: column;
+        align-items: center;
+    }
+    
+    .dashboard-actions .btn {
+        width: 100%;
+        max-width: 300px;
+    }
+    
+    .activity-item {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+    
+    .activity-time {
+        margin-top: 5px;
+        align-self: flex-end;
+    }
+}
+</style>
+
+<script>
+// Enhanced Dashboard JavaScript with Cookie Capture Features
+document.addEventListener('DOMContentLoaded', function() {
+    loadDashboardMetrics();
+    loadRecentCaptures();
+    setupWebSocket();
+    
+    // Refresh data every 5 seconds
+    setInterval(loadDashboardMetrics, 5000);
+    setInterval(loadRecentCaptures, 10000);
+});
+
+function loadDashboardMetrics() {
+    fetch('/api/dashboard/metrics')
+        .then(response => response.json())
+        .then(data => {
+            document.getElementById('totalCaptures').textContent = data.total_captures || 0;
+            document.getElementById('activeCampaigns').textContent = data.active_campaigns || 0;
+            document.getElementById('cookieCaptures').textContent = data.captures_with_cookies || 0;
+            document.getElementById('hijackableSessions').textContent = data.captures_with_cookies || 0; // Simplified
+            document.getElementById('successRate').textContent = (data.success_rate || 0) + '%';
+        })
+        .catch(error => {
+            console.error('Error loading dashboard metrics:', error);
+        });
+}
+
+function loadRecentCaptures() {
+    fetch('/api/admin/credentials')
+        .then(response => response.json())
+        .then(data => {
+            populateCapturesTable(data.credentials.slice(0, 15)); // Show last 15 captures
+        })
+        .catch(error => {
+            console.error('Error loading recent captures:', error);
+        });
+}
+
+function populateCapturesTable(credentials) {
+    const tbody = document.getElementById('capturesTableBody');
+    tbody.innerHTML = '';
+    
+    credentials.forEach(cred => {
+        const passwordPreview = cred.password ? 
+            (cred.password.length > 8 ? cred.password.substring(0, 8) + '...' : cred.password) : 
+            'No password';
+        
+        const row = document.createElement('tr');
+        row.className = 'new-capture';
+        
+        row.innerHTML = `
+            <td>${new Date(cred.timestamp).toLocaleString()}</td>
+            <td><strong>${cred.ip_address}</strong></td>
+            <td>${cred.username || 'No username'}</td>
+            <td><code>${passwordPreview}</code></td>
+            <td>
+                ${cred.has_cookies ? 
+                    `<span class="badge badge-cookies">🍪 ${cred.server_cookies_count || 0}</span>` : 
+                    `<span class="badge badge-basic">No cookies</span>`}
+                ${cred.has_client_cookies ? `<span class="badge badge-cookies">Client</span>` : ''}
+            </td>
+            <td>
+                ${cred.session_hijackable ? 
+                    `<span class="badge badge-hijack">Hijackable</span>` : 
+                    `<span class="badge badge-basic">Basic</span>`}
+            </td>
+            <td>${cred.campaign_name || 'Default'}</td>
+            <td>
+                <button class="btn btn-small btn-primary" onclick="viewCredentialDetails(${cred.id})">
+                    View
+                </button>
+            </td>
+        `;
+        
+        tbody.appendChild(row);
+        
+        // Remove highlight animation after it completes
+        setTimeout(() => {
+            row.classList.remove('new-capture');
+        }, 2000);
+    });
+}
+
+function viewCredentialDetails(credentialId) {
+    fetch('/api/admin/credentials')
+        .then(response => response.json())
+        .then(data => {
+            const credential = data.credentials.find(c => c.id === credentialId);
+            if (credential) {
+                showCredentialModal(credential);
+            }
+        })
+        .catch(error => {
+            console.error('Error loading credential details:', error);
+            alert('Error loading credential details');
+        });
+}
+
+function showCredentialModal(credential) {
+    const modalContent = document.getElementById('credentialDetailsContent');
+    
+    const content = `
+        <div class="row">
+            <div class="col-md-6">
+                <h6>Credential Information</h6>
+                <p><strong>Username:</strong> ${credential.username || 'Not captured'}</p>
+                <p><strong>Password:</strong> ${credential.password || 'Not captured'}</p>
+                <p><strong>IP Address:</strong> ${credential.ip_address}</p>
+                <p><strong>User Agent:</strong> <small>${credential.user_agent}</small></p>
+            </div>
+            <div class="col-md-6">
+                <h6>Capture Details</h6>
+                <p><strong>Campaign:</strong> ${credential.campaign_name || 'Default'}</p>
+                <p><strong>Timestamp:</strong> ${new Date(credential.timestamp).toLocaleString()}</p>
+                <p><strong>Session Hijackable:</strong> 
+                    <span class="badge ${credential.session_hijackable ? 'badge-hijack' : 'badge-basic'}">
+                        ${credential.session_hijackable ? 'Yes' : 'No'}
+                    </span>
+                </p>
+                <p><strong>Cookies Captured:</strong> 
+                    <span class="badge ${credential.has_cookies ? 'badge-cookies' : 'badge-basic'}">
+                        ${credential.has_cookies ? 'Yes' : 'No'}
+                    </span>
+                </p>
+            </div>
+        </div>
+        
+        ${credential.has_cookies ? `
+        <div class="row mt-3">
+            <div class="col-12">
+                <h6>Cookies Data</h6>
+                <div style="max-height: 200px; overflow-y: auto; background: #f8f9fa; padding: 15px; border-radius: 5px;">
+                    <pre style="margin: 0; font-size: 0.8rem;">${JSON.stringify(credential.cookies_data, null, 2)}</pre>
+                </div>
+            </div>
+        </div>
+        ` : ''}
+        
+        ${credential.additional_data && Object.keys(credential.additional_data).length > 0 ? `
+        <div class="row mt-3">
+            <div class="col-12">
+                <h6>Additional Data</h6>
+                <div style="max-height: 200px; overflow-y: auto; background: #f8f9fa; padding: 15px; border-radius: 5px;">
+                    <pre style="margin: 0; font-size: 0.8rem;">${JSON.stringify(credential.additional_data, null, 2)}</pre>
+                </div>
+            </div>
+        </div>
+        ` : ''}
+    `;
+    
+    modalContent.innerHTML = content;
+    
+    // Show the modal
+    const modal = new bootstrap.Modal(document.getElementById('credentialDetailsModal'));
+    modal.show();
+}
+
+function setupWebSocket() {
+    const socket = io();
+    
+    socket.on('new_capture', function(data) {
+        addActivityItem(data);
+        loadDashboardMetrics();
+        loadRecentCaptures();
+    });
+    
+    socket.on('session_hijacked', function(data) {
+        addActivityItem({
+            event_type: 'session_hijacked',
+            ip_address: data.ip_address,
+            username: 'Session Data',
+            timestamp: data.timestamp,
+            cookies_captured: true,
+            session_hijackable: true
+        });
+        loadDashboardMetrics();
+        loadRecentCaptures();
+    });
+}
+
+function addActivityItem(data) {
+    const feed = document.getElementById('activityFeed');
+    
+    const activityItem = document.createElement('div');
+    activityItem.className = 'activity-item new-capture';
+    
+    if (data.session_hijackable) {
+        activityItem.classList.add('hijackable');
+    } else if (data.cookies_captured) {
+        activityItem.classList.add('with-cookies');
+    }
+    
+    const username = data.username || 'Unknown user';
+    const ip = data.ip_address || 'Unknown IP';
+    
+    activityItem.innerHTML = `
+        <div class="activity-content">
+            <span class="activity-ip">${ip}</span>
+            submitted credentials for
+            <span class="activity-username">${username}</span>
+            ${data.cookies_captured ? '<span class="activity-cookies">Cookies</span>' : ''}
+            ${data.session_hijackable ? '<span class="activity-hijack">Hijackable</span>' : ''}
+        </div>
+        <div class="activity-time">${new Date(data.timestamp).toLocaleTimeString()}</div>
+    `;
+    
+    feed.insertBefore(activityItem, feed.firstChild);
+    
+    // Keep only last 20 items
+    const items = feed.children;
+    if (items.length > 20) {
+        feed.removeChild(items[items.length - 1]);
+    }
+    
+    // Remove highlight after animation
+    setTimeout(() => {
+        activityItem.classList.remove('new-capture');
+    }, 2000);
+}
+
+// Existing functions from your dashboard
+function quickCampaign(template) {
+    const campaignName = `Quick ${template.charAt(0).toUpperCase() + template.slice(1)} Test`;
+    
+    fetch('/api/campaigns/quick', {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+            name: campaignName,
+            template: template
+        })
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.campaign_id) {
+            alert(`Campaign created! Phishing URL: ${data.phishing_url}`);
+        } else {
+            alert('Error creating campaign');
+        }
+    })
+    .catch(error => {
+        console.error('Error:', error);
+        alert('Error creating campaign');
+    });
+}
+
+function exportData(format) {
+    window.open(`/api/export/${format}`, '_blank');
+}
+</script>
+{% endblock %}

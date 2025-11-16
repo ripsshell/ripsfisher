@@ -1,0 +1,67 @@
+{% extends "pages/base.html" %}
+
+{% block title %}Admin Campaigns - RipsFisher{% endblock %}
+
+{% block extra_js %}
+<script src="{{ url_for('static', filename='js/admin.js') }}"></script>
+{% endblock %}
+
+{% block content %}
+<div class="dashboard-container">
+    <h2>Admin - Campaign Management</h2>
+    
+    <div class="admin-panel">
+        <h3>All Campaigns</h3>
+        <p>Advanced campaign management with administrative controls.</p>
+        
+        <div id="adminCampaignsContainer">
+            <!-- Campaigns will be loaded here -->
+        </div>
+    </div>
+
+    <div class="admin-panel">
+        <h3>Bulk Operations</h3>
+        <div style="display: flex; gap: 1rem; flex-wrap: wrap;">
+            <button onclick="pauseAllCampaigns()" class="btn btn-warning">Pause All Campaigns</button>
+            <button onclick="resumeAllCampaigns()" class="btn btn-success">Resume All Campaigns</button>
+            <button onclick="deleteInactiveCampaigns()" class="btn btn-danger">Delete Inactive Campaigns</button>
+        </div>
+    </div>
+</div>
+
+<script>
+function pauseAllCampaigns() {
+    if (!confirm('Pause all active campaigns?')) return;
+    // Implementation needed
+}
+
+function resumeAllCampaigns() {
+    if (!confirm('Resume all paused campaigns?')) return;
+    // Implementation needed
+}
+
+function deleteInactiveCampaigns() {
+    if (!confirm('Delete all campaigns with no captured credentials?')) return;
+    // Implementation needed
+}
+
+function viewCampaignCredentials(campaignId) {
+    window.location.href = `/admin/credentials?campaign=${campaignId}`;
+}
+
+function pauseCampaign(campaignId) {
+    // Implementation needed
+}
+
+function deleteCampaignAdmin(campaignId) {
+    if (!confirm('Delete this campaign and all associated credentials?')) return;
+    // Implementation needed
+}
+</script>
+
+<style>
+.campaign-card.admin {
+    border-left: 4px solid var(--warning-color);
+}
+</style>
+{% endblock %}

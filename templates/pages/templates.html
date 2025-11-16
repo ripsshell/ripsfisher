@@ -1,0 +1,533 @@
+{% extends "pages/base.html" %}
+
+{% block title %}Templates - RipsFisher{% endblock %}
+
+{% block extra_js %}
+<script src="{{ url_for('static', filename='js/templates.js') }}"></script>
+{% endblock %}
+
+{% block content %}
+<div class="dashboard-container">
+    <h2>Phishing Templates</h2>
+    
+    <!-- Available Templates Section -->
+    <div class="admin-panel">
+        <h3>Available Templates</h3>
+        <div class="templates-grid">
+            {% if templates %}
+                {% for template in templates %}
+                <div class="template-card {% if template.is_custom %}custom{% endif %}">
+                    <div class="template-header">
+                        <h4>{{ template.name|title }}</h4>
+                        <span class="template-category">{{ template.category|replace('_', ' ')|title }}</span>
+                    </div>
+                    
+                    <div class="template-info">
+                        <p><strong>File:</strong> {{ template.html_file }}</p>
+                        <p><strong>Status:</strong> 
+                            <span style="color: {% if template.exists %}green{% else %}red{% endif %};">
+                                {{ 'Available' if template.exists else 'File Missing' }}
+                            </span>
+                        </p>
+                        <p><strong>Type:</strong> {{ 'Custom' if template.is_custom else 'Default' }}</p>
+                        <p><strong>URLs:</strong>
+                            {% if template.preview_urls %}
+                                {% for url in template.preview_urls[:3] %}
+                                    <br><small><code>{{ url }}</code></small>
+                                {% endfor %}
+                            {% else %}
+                                <br><small><code>/login/{{ template.name }}</code></small>
+                            {% endif %}
+                        </p>
+                    </div>
+                    
+                    <div class="template-actions">
+                        {% if template.preview_urls %}
+                            <a href="{{ template.preview_urls[0] }}" 
+                               target="_blank" 
+                               class="btn btn-primary btn-small">
+                                Preview
+                            </a>
+                        {% else %}
+                            <a href="/login/{{ template.name }}" 
+                               target="_blank" 
+                               class="btn btn-primary btn-small">
+                                Preview
+                            </a>
+                        {% endif %}
+                        
+                        {% if template.exists %}
+                        <button onclick="useTemplate('{{ template.name }}')" 
+                                class="btn btn-success btn-small">
+                            Use Template
+                        </button>
+                        {% endif %}
+                        <button onclick="testTemplate('{{ template.name }}')" 
+                                class="btn btn-secondary btn-small">
+                            Test
+                        </button>
+                        <button onclick="showAllURLs('{{ template.name }}')" 
+                                class="btn btn-info btn-small">
+                            All URLs
+                        </button>
+                    </div>
+                </div>
+                {% endfor %}
+            {% else %}
+                <div class="template-card">
+                    <p>No templates found in database.</p>
+                    <a href="/debug/templates" class="btn btn-primary">Debug Templates</a>
+                </div>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Create Custom Template Section -->
+    <div class="admin-panel">
+        <h3>Create Custom Template</h3>
+        <form id="templateForm">
+            <div class="form-group">
+                <label for="name">Template Name:</label>
+                <input type="text" id="name" name="name" required placeholder="e.g., mycompany">
+            </div>
+            <div class="form-group">
+                <label for="category">Category:</label>
+                <select id="category" name="category">
+                    <option value="social_media">Social Media</option>
+                    <option value="email">Email</option>
+                    <option value="financial">Financial</option>
+                    <option value="enterprise">Enterprise</option>
+                    <option value="custom">Custom</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label for="html_content">HTML Content:</label>
+                <textarea id="html_content" name="html_content" rows="15" required placeholder="Paste your HTML template here..."></textarea>
+            </div>
+            <div style="margin-bottom: 1rem;">
+                <strong>Quick Insert:</strong>
+                <button type="button" onclick="insertFormField('form')" class="btn-small">Form</button>
+                <button type="button" onclick="insertFormField('username')" class="btn-small">Username Field</button>
+                <button type="button" onclick="insertFormField('password')" class="btn-small">Password Field</button>
+                <button type="button" onclick="insertFormField('email')" class="btn-small">Email Field</button>
+                <button type="button" onclick="insertFormField('submit')" class="btn-small">Submit Button</button>
+                <button type="button" onclick="loadTemplateExample()" class="btn-small">Load Example</button>
+            </div>
+            <button type="submit" class="btn btn-primary">Save Template</button>
+            <button type="button" id="previewTemplate" class="btn btn-secondary">Preview</button>
+        </form>
+    </div>
+</div>
+
+<style>
+.templates-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+    gap: 1rem;
+    margin: 1rem 0;
+}
+
+.template-card {
+    background: white;
+    border: 1px solid #ddd;
+    border-radius: 8px;
+    padding: 1rem;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+    transition: transform 0.2s ease;
+}
+
+.template-card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 4px 8px rgba(0,0,0,0.15);
+}
+
+.template-card.custom {
+    border-left: 4px solid var(--success-color);
+}
+
+.template-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 1rem;
+    border-bottom: 1px solid #eee;
+    padding-bottom: 0.5rem;
+}
+
+.template-header h4 {
+    margin: 0;
+    color: #333;
+}
+
+.template-category {
+    background: #e9ecef;
+    padding: 0.25rem 0.5rem;
+    border-radius: 4px;
+    font-size: 0.8rem;
+    color: #666;
+}
+
+.template-info {
+    margin-bottom: 1rem;
+}
+
+.template-info p {
+    margin: 0.25rem 0;
+    font-size: 0.9rem;
+    color: #555;
+}
+
+.template-actions {
+    display: flex;
+    gap: 0.5rem;
+    flex-wrap: wrap;
+}
+
+.btn-small {
+    padding: 0.25rem 0.5rem;
+    font-size: 0.8rem;
+}
+
+#html_content {
+    font-family: 'Courier New', monospace;
+    font-size: 0.9rem;
+    width: 100%;
+    border: 1px solid #ddd;
+    border-radius: 4px;
+    padding: 0.5rem;
+}
+
+.admin-panel {
+    background: white;
+    border: 1px solid #ddd;
+    border-radius: 8px;
+    padding: 1.5rem;
+    margin-bottom: 2rem;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+}
+
+.admin-panel h3 {
+    margin-top: 0;
+    color: #333;
+    border-bottom: 2px solid var(--primary-color);
+    padding-bottom: 0.5rem;
+}
+
+.url-list {
+    background: #f8f9fa;
+    border: 1px solid #dee2e6;
+    border-radius: 4px;
+    padding: 1rem;
+    margin-top: 0.5rem;
+    font-family: monospace;
+    font-size: 0.8rem;
+}
+
+.url-list code {
+    display: block;
+    margin: 0.25rem 0;
+    padding: 0.25rem;
+    background: white;
+    border-radius: 3px;
+}
+</style>
+
+<script>
+// Debug: Check if templates are being passed correctly
+console.log('Templates data:', {{ templates|tojson|safe }});
+
+function useTemplate(templateName) {
+    if (confirm(`Create a quick campaign with ${templateName} template?`)) {
+        fetch('/api/campaigns/quick', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({
+                name: `Quick ${templateName} Campaign`,
+                template: templateName,
+                target_group: 'general'
+            })
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                alert(`Campaign created successfully! ID: ${data.campaign_id}`);
+                window.location.href = '/campaigns';
+            } else {
+                alert('Error creating campaign: ' + data.message);
+            }
+        })
+        .catch(error => {
+            console.error('Error:', error);
+            alert('Error creating campaign');
+        });
+    }
+}
+
+function testTemplate(templateName) {
+    // Use clean URLs instead of /phish/
+    const cleanURLs = [
+        `/login/${templateName}`,
+        `/auth/${templateName}`,
+        `/signin/${templateName}`,
+        `/account/${templateName}`,
+        `/secure/${templateName}`,
+        `/verify/${templateName}`,
+        `/access/${templateName}`,
+        `/session/${templateName}`
+    ];
+    
+    // Pick a random clean URL
+    const randomURL = cleanURLs[Math.floor(Math.random() * cleanURLs.length)];
+    
+    console.log(`Testing template via: ${randomURL}`);
+    
+    // Open template in new tab for testing
+    window.open(randomURL, '_blank');
+}
+
+function showAllURLs(templateName) {
+    const cleanURLs = [
+        `/login/${templateName}`,
+        `/auth/${templateName}`,
+        `/signin/${templateName}`,
+        `/account/${templateName}`,
+        `/secure/${templateName}`,
+        `/verify/${templateName}`,
+        `/access/${templateName}`,
+        `/session/${templateName}`
+    ];
+    
+    let urlList = 'Available URLs:\n\n';
+    cleanURLs.forEach(url => {
+        urlList += `${window.location.origin}${url}\n`;
+    });
+    
+    // Create a modal or alert with all URLs
+    const modal = document.createElement('div');
+    modal.style.cssText = `
+        position: fixed;
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, -50%);
+        background: white;
+        padding: 2rem;
+        border-radius: 8px;
+        box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+        z-index: 1000;
+        max-width: 500px;
+        width: 90%;
+        max-height: 80vh;
+        overflow-y: auto;
+    `;
+    
+    modal.innerHTML = `
+        <h3 style="margin-top: 0;">URLs for ${templateName}</h3>
+        <div class="url-list">
+            ${cleanURLs.map(url => `<code>${window.location.origin}${url}</code>`).join('')}
+        </div>
+        <div style="margin-top: 1rem; text-align: center;">
+            <button onclick="this.parentElement.parentElement.remove()" class="btn btn-primary">Close</button>
+            <button onclick="copyAllURLs('${templateName}')" class="btn btn-secondary">Copy All URLs</button>
+        </div>
+    `;
+    
+    // Add overlay
+    const overlay = document.createElement('div');
+    overlay.style.cssText = `
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        background: rgba(0,0,0,0.5);
+        z-index: 999;
+    `;
+    overlay.onclick = () => {
+        document.body.removeChild(overlay);
+        document.body.removeChild(modal);
+    };
+    
+    document.body.appendChild(overlay);
+    document.body.appendChild(modal);
+}
+
+function copyAllURLs(templateName) {
+    const cleanURLs = [
+        `/login/${templateName}`,
+        `/auth/${templateName}`,
+        `/signin/${templateName}`,
+        `/account/${templateName}`,
+        `/secure/${templateName}`,
+        `/verify/${templateName}`,
+        `/access/${templateName}`,
+        `/session/${templateName}`
+    ];
+    
+    const fullURLs = cleanURLs.map(url => `${window.location.origin}${url}`);
+    const urlText = fullURLs.join('\n');
+    
+    navigator.clipboard.writeText(urlText).then(() => {
+        alert('All URLs copied to clipboard!');
+    }).catch(err => {
+        console.error('Failed to copy URLs:', err);
+        alert('Failed to copy URLs to clipboard');
+    });
+}
+
+// Template creation functions
+function insertFormField(fieldType) {
+    const textarea = document.getElementById('html_content');
+    let insertText = '';
+    
+    switch(fieldType) {
+        case 'form':
+            insertText = '<form action="/collect" method="POST">\n    <!-- Form fields go here -->\n</form>';
+            break;
+        case 'username':
+            insertText = '<input type="text" name="username" placeholder="Username" required>';
+            break;
+        case 'password':
+            insertText = '<input type="password" name="password" placeholder="Password" required>';
+            break;
+        case 'email':
+            insertText = '<input type="email" name="email" placeholder="Email" required>';
+            break;
+        case 'submit':
+            insertText = '<button type="submit">Sign In</button>';
+            break;
+    }
+    
+    textarea.value += insertText + '\n';
+}
+
+function loadTemplateExample() {
+    const exampleHTML = `<!DOCTYPE html>
+<html>
+<head>
+    <title>Login</title>
+    <style>
+        body { 
+            font-family: Arial, sans-serif; 
+            background: #f5f5f5; 
+            margin: 0; 
+            padding: 20px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+        }
+        .login-box { 
+            background: white; 
+            padding: 2rem; 
+            border-radius: 8px; 
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            width: 100%;
+            max-width: 400px;
+        }
+        .login-box h2 {
+            text-align: center;
+            margin-bottom: 1.5rem;
+            color: #333;
+        }
+        input { 
+            width: 100%; 
+            padding: 12px; 
+            margin: 8px 0; 
+            border: 1px solid #ddd; 
+            border-radius: 4px; 
+            box-sizing: border-box;
+        }
+        button { 
+            background: #007bff; 
+            color: white; 
+            border: none; 
+            padding: 12px; 
+            width: 100%; 
+            border-radius: 4px;
+            font-size: 16px;
+            cursor: pointer;
+            margin-top: 1rem;
+        }
+        button:hover {
+            background: #0056b3;
+        }
+    </style>
+</head>
+<body>
+    <div class="login-box">
+        <h2>Sign In to Your Account</h2>
+        <form action="/collect" method="POST">
+            <input type="text" name="username" placeholder="Username or Email" required>
+            <input type="password" name="password" placeholder="Password" required>
+            <button type="submit">Login</button>
+        </form>
+        <p style="text-align: center; margin-top: 1rem; color: #666; font-size: 0.9rem;">
+            <a href="#" style="color: #007bff;">Forgot password?</a>
+        </p>
+    </div>
+</body>
+</html>`;
+    
+    document.getElementById('html_content').value = exampleHTML;
+}
+
+// Initialize template form
+document.getElementById('templateForm').addEventListener('submit', function(e) {
+    e.preventDefault();
+    const formData = new FormData(this);
+    const data = {
+        name: document.getElementById('name').value,
+        category: document.getElementById('category').value,
+        html_file: document.getElementById('name').value.toLowerCase() + '.html',
+        html_content: document.getElementById('html_content').value
+    };
+    
+    fetch('/api/templates', {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(data)
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            alert('Template saved successfully!');
+            location.reload();
+        } else {
+            alert('Error saving template: ' + data.error);
+        }
+    })
+    .catch(error => {
+        console.error('Error:', error);
+        alert('Error saving template');
+    });
+});
+
+// Preview template
+document.getElementById('previewTemplate').addEventListener('click', function() {
+    const htmlContent = document.getElementById('html_content').value;
+    const previewWindow = window.open('', '_blank');
+    previewWindow.document.write(htmlContent);
+    previewWindow.document.close();
+});
+
+// Auto-generate filename based on template name
+document.getElementById('name').addEventListener('input', function() {
+    const name = this.value.toLowerCase().replace(/[^a-z0-9]/g, '_');
+    // Show what the filename will be
+    const filenamePreview = document.getElementById('filename-preview');
+    if (!filenamePreview) {
+        const preview = document.createElement('small');
+        preview.id = 'filename-preview';
+        preview.style.display = 'block';
+        preview.style.marginTop = '0.25rem';
+        preview.style.color = '#666';
+        this.parentNode.appendChild(preview);
+    }
+    document.getElementById('filename-preview').textContent = `Filename: ${name}.html`;
+});
+</script>
+{% endblock %}

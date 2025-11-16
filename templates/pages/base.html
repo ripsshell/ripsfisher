@@ -1,0 +1,533 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}RipsFisher Security Tool{% endblock %}</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    {% block extra_css %}{% endblock %}
+    <style>
+    :root {
+        --primary-color: #0d47a1;           /* Deep Blue */
+        --secondary-color: #1976d2;         /* Bright Blue */
+        --accent-color: #e53935;            /* Red accents */
+        --success-color: #2e7d32;
+        --warning-color: #f9a825;
+        --dark-color: #0a2a4f;              /* Dark navy blue */
+        --light-color: #ffffff;
+        --sidebar-width: 250px;
+        --header-height: 70px;
+    }
+
+    * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+    }
+
+    body {
+        font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        background: #f4f8ff; /* Lightest blue background */
+        min-height: 100vh;
+    }
+
+    .app-container {
+        display: flex;
+        min-height: 100vh;
+    }
+
+    /* Sidebar */
+    .sidebar {
+        width: var(--sidebar-width);
+        background: linear-gradient(180deg, #0d47a1, #1565c0);
+        color: white;
+        position: fixed;
+        height: 100vh;
+        overflow-y: auto;
+        box-shadow: 3px 0 10px rgba(0,0,0,0.1);
+        transition: 0.3s ease all;
+        z-index: 1000;
+    }
+
+    .sidebar-header {
+        padding: 25px;
+        border-bottom: 1px solid rgba(255,255,255,0.1);
+        text-align: center;
+    }
+
+    .logo h1 {
+        font-size: 1.6rem;
+        margin-bottom: 6px;
+        color: #bbdefb;
+        font-weight: bold;
+    }
+
+    .logo small {
+        font-size: 0.75rem;
+        color: #e3f2fd;
+    }
+
+    .nav-links {
+        padding: 20px 0;
+    }
+
+    .nav-item {
+        display: flex;
+        align-items: center;
+        padding: 12px 20px;
+        color: #e3f2fd;
+        text-decoration: none;
+        transition: 0.2s;
+        border-left: 3px solid transparent;
+    }
+
+    .nav-item:hover {
+        background: rgba(255,255,255,0.08);
+        border-left-color: #90caf9;
+        color: white;
+    }
+
+    .nav-item.active {
+        background: rgba(255,255,255,0.15);
+        border-left-color: #ffffff;
+        color: white;
+        font-weight: bold;
+    }
+
+    .nav-item i {
+        width: 20px;
+        margin-right: 12px;
+        text-align: center;
+    }
+
+    .nav-badge {
+        background: var(--accent-color);
+        padding: 2px 8px;
+        border-radius: 10px;
+        margin-left: auto;
+        color: white;
+        font-weight: bold;
+    }
+
+    /* Main Content */
+    .main-content {
+        flex: 1;
+        margin-left: var(--sidebar-width);
+        background: #ffffff;
+        min-height: 100vh;
+    }
+
+    /* Header */
+    .main-header {
+        background: white;
+        padding: 15px 30px;
+        box-shadow: 0 2px 10px rgba(0,0,0,0.06);
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        position: sticky;
+        top: 0;
+        z-index: 100;
+    }
+
+    .header-actions {
+        display: flex;
+        gap: 20px;
+        align-items: center;
+    }
+
+    .notification-bell i {
+        font-size: 1.4rem;
+        color: #0d47a1;
+    }
+
+    .notification-badge {
+        background: var(--accent-color);
+        color: white;
+        font-size: 0.7rem;
+        width: 18px;
+        height: 18px;
+        border-radius: 50%;
+        position: absolute;
+        top: -5px;
+        right: -5px;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+    }
+
+    .user-avatar {
+        width: 40px;
+        height: 40px;
+        border-radius: 50%;
+        background: var(--secondary-color);
+        color: white;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-weight: bold;
+    }
+
+    .content-wrapper {
+        padding: 30px;
+        background: #f4f8ff;
+        min-height: calc(100vh - var(--header-height));
+    }
+
+    /* Cards */
+    .stat-card {
+        background: white;
+        padding: 20px;
+        border-radius: 12px;
+        box-shadow: 0 4px 12px rgba(0,0,0,0.08);
+        border-top: 4px solid var(--secondary-color);
+    }
+
+    .stat-card.critical { border-top-color: var(--accent-color); }
+    .stat-card.warning  { border-top-color: var(--warning-color); }
+    .stat-card.success  { border-top-color: var(--success-color); }
+
+    .stat-icon {
+        font-size: 2rem;
+        color: var(--secondary-color);
+        margin-bottom: 10px;
+    }
+
+    .stat-value {
+        font-size: 2rem;
+        color: var(--primary-color);
+        font-weight: bold;
+    }
+
+    .stat-label {
+        font-size: 0.9rem;
+        color: #6c757d;
+    }
+
+    /* Action Buttons */
+    .action-btn {
+        background: white;
+        border-radius: 10px;
+        padding: 20px;
+        border: none;
+        box-shadow: 0 4px 10px rgba(0,0,0,0.05);
+        transition: 0.3s;
+        cursor: pointer;
+    }
+
+    .action-btn:hover {
+        transform: translateY(-3px);
+        box-shadow: 0 6px 18px rgba(0,0,0,0.12);
+        color: var(--secondary-color);
+    }
+
+    /* Mobile Mode */
+    .mobile-toggle {
+        display: none;
+        font-size: 1.6rem;
+        background: none;
+        border: none;
+        color: var(--primary-color);
+        cursor: pointer;
+    }
+
+    @media (max-width: 768px) {
+        .sidebar {
+            transform: translateX(-100%);
+        }
+
+        .sidebar.active {
+            transform: translateX(0);
+        }
+
+        .main-content {
+            margin-left: 0;
+        }
+
+        .mobile-toggle {
+            display: inline-block;
+        }
+    }
+
+    /* Toasts */
+    .custom-toast {
+        background: white;
+        border-left: 4px solid var(--secondary-color);
+        padding: 15px;
+        border-radius: 8px;
+        box-shadow: 0 4px 10px rgba(0,0,0,0.15);
+        margin-bottom: 10px;
+        animation: slideInRight 0.3s ease;
+    }
+
+    .custom-toast.success { border-left-color: var(--success-color); }
+    .custom-toast.warning { border-left-color: var(--warning-color); }
+    .custom-toast.error   { border-left-color: var(--accent-color); }
+
+    @keyframes slideInRight {
+        from { opacity: 0; transform: translateX(100%); }
+        to   { opacity: 1; transform: translateX(0); }
+    }
+</style>
+</head>
+<body>
+    <div class="app-container">
+        <!-- Sidebar -->
+        <aside class="sidebar" id="sidebar">
+            <div class="sidebar-header">
+                <div class="logo">
+                    <h1><i class="fas fa-shield-alt"></i> RipsFisher</h1>
+                    <small>Advanced Security Testing</small>
+                </div>
+            </div>
+            
+            <nav class="nav-links">
+                <a href="{{ url_for('dashboard') }}" class="nav-item {% if request.endpoint == 'dashboard' %}active{% endif %}">
+                    <i class="fas fa-tachometer-alt"></i>
+                    Dashboard
+                    <span class="nav-badge" id="capturesCount">0</span>
+                </a>
+                
+                <a href="{{ url_for('campaigns') }}" class="nav-item {% if request.endpoint == 'campaigns' %}active{% endif %}">
+                    <i class="fas fa-bullseye"></i>
+                    Campaigns
+                </a>
+                
+                <a href="{{ url_for('templates_page') }}" class="nav-item {% if request.endpoint == 'templates_page' %}active{% endif %}">
+                    <i class="fas fa-palette"></i>
+                    Templates
+                </a>
+                
+                <a href="{{ url_for('results') }}" class="nav-item {% if request.endpoint == 'results' %}active{% endif %}">
+                    <i class="fas fa-chart-bar"></i>
+                    Results
+                </a>
+                
+                <a href="{{ url_for('domains') }}" class="nav-item {% if request.endpoint == 'domains' %}active{% endif %}">
+                    <i class="fas fa-globe"></i>
+                    Domains
+                </a>
+
+                {% if session.get('admin_logged_in') %}
+                    <div class="nav-divider"></div>
+                    
+                    <a href="{{ url_for('admin_dashboard') }}" class="nav-item {% if request.endpoint == 'admin_dashboard' %}active{% endif %}">
+                        <i class="fas fa-cogs"></i>
+                        Admin Panel
+                    </a>
+                    
+                    <a href="{{ url_for('admin_credentials') }}" class="nav-item {% if request.endpoint == 'admin_credentials' %}active{% endif %}">
+                        <i class="fas fa-key"></i>
+                        Credentials
+                    </a>
+
+                    <a href="{{ url_for('admin_session_hijacking') }}" class="nav-item {% if request.endpoint == 'admin_session_hijacking' %}active{% endif %}">
+                        <i class="fas fa-user-secret"></i>
+                        Session Hijacking
+                        <span class="nav-badge" id="sessionsCount">0</span>
+                    </a>
+                    
+                    <a href="{{ url_for('admin_settings') }}" class="nav-item {% if request.endpoint == 'admin_settings' %}active{% endif %}">
+                        <i class="fas fa-sliders-h"></i>
+                        Settings
+                    </a>
+                    
+                    <a href="{{ url_for('admin_logout') }}" class="nav-item">
+                        <i class="fas fa-sign-out-alt"></i>
+                        Logout
+                    </a>
+                {% else %}
+                    <a href="{{ url_for('admin_login') }}" class="nav-item {% if request.endpoint == 'admin_login' %}active{% endif %}">
+                        <i class="fas fa-lock"></i>
+                        Admin Login
+                    </a>
+                {% endif %}
+            </nav>
+
+            <!-- System Status -->
+            <div class="system-status" style="padding: 20px; border-top: 1px solid #34495e;">
+                <h6 style="color: #bdc3c7; margin-bottom: 10px;">System Status</h6>
+                <div class="status-item">
+                    <span style="color: #7f8c8d;">Server:</span>
+                    <span class="status-indicator active" style="color: #27ae60; float: right;">
+                        <i class="fas fa-circle"></i> Online
+                    </span>
+                </div>
+                <div class="status-item">
+                    <span style="color: #7f8c8d;">Database:</span>
+                    <span class="status-indicator active" style="color: #27ae60; float: right;">
+                        <i class="fas fa-circle"></i> Connected
+                    </span>
+                </div>
+            </div>
+        </aside>
+
+        <!-- Main Content -->
+        <div class="main-content">
+            <!-- Header -->
+            <header class="main-header">
+                <div class="header-left">
+                    <button class="mobile-toggle" id="mobileToggle">
+                        <i class="fas fa-bars"></i>
+                    </button>
+                    <h2>{% block page_title %}Dashboard{% endblock %}</h2>
+                </div>
+                
+                <div class="header-actions">
+                    <!-- Notifications -->
+                    <div class="notification-bell" id="notificationBell">
+                        <i class="fas fa-bell"></i>
+                        <span class="notification-badge" id="notificationCount">0</span>
+                    </div>
+
+                    <!-- User Info -->
+                    {% if session.get('admin_logged_in') %}
+                    <div class="user-info">
+                        <div class="user-avatar">
+                            <i class="fas fa-user-shield"></i>
+                        </div>
+                        <div class="user-details">
+                            <div class="user-name">Administrator</div>
+                            <div class="user-role">Security Admin</div>
+                        </div>
+                    </div>
+                    {% endif %}
+
+                    <!-- Quick Stats -->
+                    <div class="quick-stats" style="display: flex; gap: 15px;">
+                        <div class="stat-mini">
+                            <div class="stat-value" id="miniCaptures">0</div>
+                            <div class="stat-label">Captures</div>
+                        </div>
+                        <div class="stat-mini">
+                            <div class="stat-value" id="miniCookies">0</div>
+                            <div class="stat-label">Cookies</div>
+                        </div>
+                    </div>
+                </div>
+            </header>
+
+            <!-- Content Wrapper -->
+            <div class="content-wrapper">
+                <!-- Toast Container -->
+                <div class="toast-container" id="toastContainer"></div>
+
+                {% block content %}{% endblock %}
+            </div>
+        </div>
+    </div>
+
+    <!-- Scripts -->
+    <script src="https://cdn.socket.io/4.5.0/socket.io.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    
+    <script>
+        // Mobile sidebar toggle
+        document.getElementById('mobileToggle').addEventListener('click', function() {
+            document.getElementById('sidebar').classList.toggle('active');
+        });
+
+        // Global notification system
+        function showToast(message, type = 'info') {
+            const toastContainer = document.getElementById('toastContainer');
+            const toast = document.createElement('div');
+            toast.className = `custom-toast ${type}`;
+            toast.innerHTML = `
+                <div class="toast-content">
+                    <strong>${type.toUpperCase()}</strong>
+                    <p style="margin: 5px 0 0 0; font-size: 0.9rem;">${message}</p>
+                </div>
+            `;
+            
+            toastContainer.appendChild(toast);
+            
+            // Auto remove after 5 seconds
+            setTimeout(() => {
+                toast.remove();
+            }, 5000);
+        }
+
+        // Update notification count
+        function updateNotificationCount(count) {
+            const badge = document.getElementById('notificationCount');
+            badge.textContent = count;
+            badge.style.display = count > 0 ? 'flex' : 'none';
+        }
+
+        // Real-time stats updates
+        function updateRealTimeStats() {
+            fetch('/api/dashboard/metrics')
+                .then(response => response.json())
+                .then(data => {
+                    // Update sidebar badges
+                    document.getElementById('capturesCount').textContent = data.total_captures || 0;
+                    document.getElementById('sessionsCount').textContent = data.captures_with_cookies || 0;
+                    
+                    // Update header mini stats
+                    document.getElementById('miniCaptures').textContent = data.total_captures || 0;
+                    document.getElementById('miniCookies').textContent = data.captures_with_cookies || 0;
+                })
+                .catch(error => console.error('Error updating stats:', error));
+        }
+
+        // WebSocket for real-time updates
+        const socket = io();
+
+        socket.on('connect', function() {
+            console.log('Connected to server');
+            showToast('Connected to real-time updates', 'success');
+        });
+
+        socket.on('new_capture', function(data) {
+            updateRealTimeStats();
+            showToast(`New capture from ${data.ip_address}`, 'success');
+            updateNotificationCount(parseInt(document.getElementById('notificationCount').textContent) + 1);
+        });
+
+        socket.on('session_hijacked', function(data) {
+            updateRealTimeStats();
+            showToast(`Session hijacked from ${data.ip_address}`, 'warning');
+            updateNotificationCount(parseInt(document.getElementById('notificationCount').textContent) + 1);
+        });
+
+        // Initialize
+        document.addEventListener('DOMContentLoaded', function() {
+            updateRealTimeStats();
+            
+            // Update stats every 30 seconds
+            setInterval(updateRealTimeStats, 30000);
+            
+            // Notification bell click handler
+            document.getElementById('notificationBell').addEventListener('click', function() {
+                updateNotificationCount(0);
+                showToast('Notifications cleared', 'info');
+            });
+        });
+
+        // Global utility functions
+        window.RipsFisher = {
+            showToast,
+            updateRealTimeStats,
+            formatBytes: function(bytes) {
+                if (bytes === 0) return '0 Bytes';
+                const k = 1024;
+                const sizes = ['Bytes', 'KB', 'MB', 'GB'];
+                const i = Math.floor(Math.log(bytes) / Math.log(k));
+                return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
+            },
+            formatTimestamp: function(timestamp) {
+                return new Date(timestamp).toLocaleString();
+            },
+            copyToClipboard: function(text) {
+                navigator.clipboard.writeText(text).then(() => {
+                    showToast('Copied to clipboard', 'success');
+                });
+            }
+        };
+    </script>
+
+    {% block extra_js %}{% endblock %}
+</body>
+</html>

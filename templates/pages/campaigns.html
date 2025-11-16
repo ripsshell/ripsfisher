@@ -1,0 +1,129 @@
+{% extends "pages/base.html" %}
+
+{% block title %}Campaigns - RipsFisher{% endblock %}
+
+{% block extra_js %}
+<script src="{{ url_for('static', filename='js/campaigns.js') }}"></script>
+{% endblock %}
+
+{% block content %}
+<div class="dashboard-container">
+    <h2>Campaign Management</h2>
+    
+    <div class="admin-panel">
+        <h3>Create New Campaign</h3>
+        <form id="campaignForm">
+            <div class="form-group">
+                <label for="name">Campaign Name:</label>
+                <input type="text" id="name" name="name" required>
+            </div>
+            <div class="form-group">
+                <label for="description">Description:</label>
+                <textarea id="description" name="description" rows="3"></textarea>
+            </div>
+            <div class="form-group">
+                <label for="template_name">Template:</label>
+                <select id="templateSelect" name="template_name" required>
+                    <option value="">Select a template...</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label for="target_group">Target Group (optional):</label>
+                <input type="text" id="target_group" name="target_group" placeholder="e.g., IT Department, Sales Team">
+            </div>
+            <div class="form-group">
+                <label for="custom_domain">Custom Domain (optional):</label>
+                <input type="text" id="custom_domain" name="custom_domain" placeholder="e.g., secure-login.com">
+            </div>
+            <button type="submit" class="btn btn-primary">Create Campaign</button>
+        </form>
+    </div>
+
+    <div class="admin-panel">
+        <h3>Quick Campaigns</h3>
+        <div style="display: flex; gap: 1rem; flex-wrap: wrap;">
+            <button class="btn btn-secondary quick-campaign-btn" data-template="facebook">Facebook</button>
+            <button class="btn btn-secondary quick-campaign-btn" data-template="google">Google</button>
+            <button class="btn btn-secondary quick-campaign-btn" data-template="instagram">Instagram</button>
+            <button class="btn btn-secondary quick-campaign-btn" data-template="linkedin">LinkedIn</button>
+            <button class="btn btn-secondary quick-campaign-btn" data-template="twitter">Twitter</button>
+            <button class="btn btn-secondary quick-campaign-btn" data-template="microsoft">Microsoft</button>
+        </div>
+    </div>
+
+    <div class="admin-panel">
+        <h3>Active Campaigns</h3>
+        <div id="campaignsContainer">
+            <!-- Campaigns will be loaded here -->
+        </div>
+    </div>
+</div>
+
+<style>
+.campaign-card {
+    background: white;
+    border: 1px solid #ddd;
+    border-radius: 8px;
+    padding: 1.5rem;
+    margin: 1rem 0;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+}
+
+.campaign-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 1rem;
+}
+
+.campaign-status {
+    padding: 0.25rem 0.5rem;
+    border-radius: 4px;
+    font-size: 0.8rem;
+    font-weight: bold;
+}
+
+.campaign-status.active {
+    background: #d4edda;
+    color: #155724;
+}
+
+.campaign-status.paused {
+    background: #fff3cd;
+    color: #856404;
+}
+
+.campaign-details p {
+    margin: 0.5rem 0;
+}
+
+.phishing-url {
+    cursor: pointer;
+    color: var(--secondary-color);
+    text-decoration: underline;
+}
+
+.campaign-actions {
+    margin-top: 1rem;
+    display: flex;
+    gap: 0.5rem;
+}
+
+.form-group textarea {
+    width: 100%;
+    padding: 0.75rem;
+    border: 1px solid #ddd;
+    border-radius: 4px;
+    box-sizing: border-box;
+    font-family: inherit;
+}
+
+.form-group select {
+    width: 100%;
+    padding: 0.75rem;
+    border: 1px solid #ddd;
+    border-radius: 4px;
+    box-sizing: border-box;
+}
+</style>
+{% endblock %}

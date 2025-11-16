@@ -1,0 +1,78 @@
+{% extends "pages/base.html" %}
+
+{% block title %}Admin Dashboard - RipsFisher{% endblock %}
+
+{% block extra_js %}
+<script src="{{ url_for('static', filename='js/admin.js') }}"></script>
+{% endblock %}
+
+{% block content %}
+<div class="dashboard-container">
+    <h2>Admin Dashboard</h2>
+    
+    <div class="metrics-grid">
+        <div class="metric-card">
+            <h3>Total Credentials</h3>
+            <div class="metric-value" id="totalCredentials">0</div>
+            <small>All captured credentials</small>
+        </div>
+        <div class="metric-card">
+            <h3>Unique IPs</h3>
+            <div class="metric-value" id="uniqueIPs">0</div>
+            <small>Distinct IP addresses</small>
+        </div>
+        <div class="metric-card">
+            <h3>Total Campaigns</h3>
+            <div class="metric-value" id="totalCampaigns">0</div>
+            <small>All campaigns created</small>
+        </div>
+        <div class="metric-card">
+            <h3>Total Domains</h3>
+            <div class="metric-value" id="totalDomains">0</div>
+            <small>Registered domains</small>
+        </div>
+    </div>
+
+    <div class="admin-panel">
+        <h3>Quick Actions</h3>
+        <div style="display: flex; gap: 1rem; flex-wrap: wrap;">
+            <a href="/admin/credentials" class="btn btn-primary">View All Credentials</a>
+            <a href="/admin/campaigns" class="btn btn-primary">Manage Campaigns</a>
+            <a href="/admin/settings" class="btn btn-primary">System Settings</a>
+            <button onclick="exportAdminData('json')" class="btn btn-secondary">Export All Data (JSON)</button>
+            <button onclick="exportAdminData('csv')" class="btn btn-secondary">Export All Data (CSV)</button>
+        </div>
+    </div>
+
+    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 2rem;">
+        <div class="admin-panel">
+            <h3>Daily Activity</h3>
+            <div id="dailyActivity">
+                <!-- Daily activity will be loaded here -->
+            </div>
+        </div>
+
+        <div class="admin-panel">
+            <h3>Top Campaigns</h3>
+            <div id="topCampaigns">
+                <!-- Top campaigns will be loaded here -->
+            </div>
+        </div>
+    </div>
+
+    <div class="admin-panel">
+        <h3>System Information</h3>
+        <div>
+            <p><strong>Server Uptime:</strong> <span id="serverUptime">Loading...</span></p>
+            <p><strong>Current Domain:</strong> {{ config.SERVER_NAME or 'localhost' }}</p>
+            <p><strong>Admin Session:</strong> Active since {{ session.get('admin_login_time', 'Unknown') }}</p>
+        </div>
+    </div>
+</div>
+
+<script>
+function exportAdminData(format) {
+    window.open(`/api/admin/export/all/${format}`, '_blank');
+}
+</script>
+{% endblock %}
